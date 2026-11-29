@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-28T13:55:18.657Z",
+  "generated": "2026-11-29T00:57:19.910Z",
   "endpoints": {
     "General/Authentication/Authenticate": [
       {
@@ -68,17 +68,19 @@
           "type": "array",
           "keys": [
             "ActivityLinkId",
+            "DestId",
             "DestSid",
             "DestType",
             "LinkType",
+            "SourceId",
             "SourceSid",
             "SourceType"
           ]
         },
         "tests": [
-          "[ActivityLink] mocked function tests [ActivityLink::get] function test should return collection with the types mapped to numbers",
+          "[ActivityLink] mocked function tests [ActivityLink::get] function test should preserve the numeric types, displayed IDs, and SIDs returned by the API",
           "[ActivityLink] mocked function tests [ActivityLink::get] function test should return an empty collection when there are no links",
-          "[Inspection::create] function test should have an attached work order when specified"
+          "[ActivityLink] mocked function tests [ActivityLink::clone] function test should clone Case links using CaObjectIds and preserve displayed CaseNumbers on readback"
         ]
       }
     ],
@@ -96,9 +98,11 @@
           "type": "object",
           "keys": [
             "ActivityLinkId",
+            "DestId",
             "DestSid",
             "DestType",
             "LinkType",
+            "SourceId",
             "SourceSid",
             "SourceType"
           ]
@@ -121,11 +125,19 @@
         "expected": {
           "type": "array",
           "keys": [
-            "ActivityLinkId"
+            "ActivityLinkId",
+            "DestId",
+            "DestSid",
+            "DestType",
+            "LinkType",
+            "SourceId",
+            "SourceSid",
+            "SourceType"
           ]
         },
         "tests": [
-          "[ActivityLink] mocked function tests [ActivityLink::clone] function test should create a clone of the link on the source, to the links on the second"
+          "[ActivityLink] mocked function tests [ActivityLink::clone] function test should create a clone of the link on the source, to the links on the second",
+          "[ActivityLink] mocked function tests [ActivityLink::clone] function test should clone Case links using CaObjectIds and preserve displayed CaseNumbers on readback"
         ]
       }
     ],

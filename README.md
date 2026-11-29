@@ -178,6 +178,21 @@ Work-order deletion sends `WorkOrderSids`: pass numeric SIDs directly, or displa
 
       cw.activity_link.add(source_type, source_sid, destination_type, destination_sid)
 
+The wrapper exposes `add`, `get`, `clone`, `delete`, and `remove`. Activity arguments use numeric SIDs, including work orders, not their displayed string IDs. Live link records contain `ActivityLinkId`, numeric `SourceType`/`DestType`/`LinkType`, displayed `SourceId`/`DestId`, and numeric `SourceSid`/`DestSid`. Add returns one link record, get/clone return arrays, and successful delete/remove return `true`. Delete/remove retain their legacy rejection with `false` on API failure.
+
+Run the network-free mocks and regenerate recorded endpoint contracts:
+
+    npx mocha ./test/02.activitylinkTest.cjs
+    npm run contracts
+
+Read-only live replay is scoped with `CW_LIVE_FILTER='^General/ActivityLink/' npm run test:live`; it skips link writes. To verify all five recorded contracts through persisted scratch links:
+
+    CW_LIVE_ACTIVITYLINK_WRITE=1 CW_LIVE_ACTIVITYLINK_SOURCE_WO_SID=669578 CW_LIVE_ACTIVITYLINK_DEST_WO_SID=669580 CW_LIVE_ACTIVITYLINK_INSPECTION_ID=220797 CW_LIVE_ACTIVITYLINK_REQUEST_ID=2146173 npm run test:live:activity-links
+
+These IDs are designated staging scratch fixtures, not defaults. The suite checks scratch labels, snapshots existing links, requires an empty source to avoid cloning pre-existing links, and rejects a pre-existing matching destination link. It verifies add/get/clone/delete/remove through readbacks and checks live payload signatures, response types, and populated response keys against `live/contracts.json`. Only test-created links are removed; complete link baselines are checked afterward and activity records are retained. Without the write flag, the suite performs no API calls.
+
+For Case-specific verification, add both `CW_LIVE_ACTIVITYLINK_CASE_SOURCE_ID` and `CW_LIVE_ACTIVITYLINK_CASE_DEST_ID` to that command (staging scratch Cases: `706044` and `706045`). Cases use numeric `CaObjectId`, not displayed `CaseNumber`. Case mode verifies all five endpoints, Case-to-Case cloning, related links in both directions with requests, inspections, and work orders, and a related Case-to-Case link. It checks `CaseName` scratch labels and restores all six activity link baselines without deleting Cases.
+
 ## Build
 
 `npm run build` produces Node.js CommonJS and ES module bundles. The package does not provide a browser UMD bundle.

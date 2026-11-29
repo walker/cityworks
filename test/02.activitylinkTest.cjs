@@ -44,17 +44,15 @@ describe('[ActivityLink] mocked function tests', () => {
       assert.lengthOf(mock.calls, 0);
     });
 
-    it('should return collection with the types mapped to numbers', async () => {
-      mock.on(path, () => [
-        {ActivityLinkId: 1, SourceType: 'case', SourceSid: 10512, DestType: 'workorder', DestSid: 77, LinkType: 'related'}
-      ]);
+    it('should preserve the numeric types, displayed IDs, and SIDs returned by the API', async () => {
+      const links = [
+        {ActivityLinkId: 1, SourceType: 1, SourceId: '10512', SourceSid: 10512, DestType: 4, DestId: 'WO-77', DestSid: 77, LinkType: 2}
+      ];
+      mock.on(path, links);
       const resp = await cw2.activity_link.get('case', [10512, 10513]);
       assert.deepEqual(mock.paths(), [path]);
       assert.deepEqual(mock.lastCall(path).data, {ActivityType: 1, ActivitySids: [10512, 10513]});
-      assert.isArray(resp);
-      assert.lengthOf(resp, 1);
-      assert.equal(resp[0].ActivityLinkId, 1);
-      assert.equal(resp[0].SourceSid, 10512);
+      assert.deepEqual(resp, links);
     });
 
     it('should return an empty collection when there are no links', async () => {
@@ -93,12 +91,13 @@ describe('[ActivityLink] mocked function tests', () => {
     });
 
     it('should return the new link, defaulting to a related link', async () => {
-      mock.on(path, (data) => Object.assign({ActivityLinkId: 5}, data));
+      const ids = {ActivityLinkId: 5, SourceId: 'WO-241437', DestId: 'WO-241525'};
+      mock.on(path, (data) => Object.assign({}, ids, data));
       const resp = await cw2.activity_link.add('workorder', 241437, 'workorder', 241525);
       const expected = {SourceType: 4, SourceSid: 241437, DestType: 4, DestSid: 241525, LinkType: 2};
       assert.deepEqual(mock.paths(), [path]);
       assert.deepEqual(mock.lastCall(path).data, expected);
-      assert.deepEqual(resp, Object.assign({ActivityLinkId: 5}, expected));
+      assert.deepEqual(resp, Object.assign({}, ids, expected));
     });
 
     it('should send the given link type', async () => {
@@ -131,7 +130,10 @@ describe('[ActivityLink] mocked function tests', () => {
     });
 
     it('should create a clone of the link on the source, to the links on the second', async () => {
-      const links = [{ActivityLinkId: 11}, {ActivityLinkId: 12}];
+      const links = [
+        {ActivityLinkId: 11, SourceType: 2, SourceId: '53217', SourceSid: 53217, DestType: 4, DestId: 'WO-77', DestSid: 77, LinkType: 2},
+        {ActivityLinkId: 12, SourceType: 2, SourceId: '53217', SourceSid: 53217, DestType: 3, DestId: '1089178', DestSid: 1089178, LinkType: 2}
+      ];
       mock.on(path, () => links);
       const resp = await cw2.activity_link.clone('inspection', 53215, 'inspection', 53217);
       assert.deepEqual(mock.paths(), [path]);
@@ -149,6 +151,20 @@ describe('[ActivityLink] mocked function tests', () => {
       const e = await rejection(cw2.activity_link.clone('inspection', 1, 'inspection', 2));
       assert.equal(e.Code, 99);
       assert.equal(e.Message, 'boom');
+    });
+
+    it('should clone Case links using CaObjectIds and preserve displayed CaseNumbers on readback', async () => {
+      const links = [
+        {ActivityLinkId: 11, SourceType: 1, SourceId: 'CASE-002', SourceSid: 706045, DestType: 4, DestId: 'WO-123', DestSid: 669578, LinkType: 2}
+      ];
+      mock.on(path, links);
+      assert.deepEqual(await cw2.activity_link.clone('case', 706044, 'case', 706045), links);
+      assert.deepEqual(mock.lastCall(path).data, {
+        SourceActivityType: 1, SourceActivitySid: 706044, DestinationActivityType: 1, DestinationActivitySid: 706045
+      });
+      mock.on('General/ActivityLink/ByActivitySids', links);
+      assert.deepEqual(await cw2.activity_link.get('case', [706045]), links);
+      assert.deepEqual(mock.lastCall('General/ActivityLink/ByActivitySids').data, {ActivityType: 1, ActivitySids: [706045]});
     });
   });
 
