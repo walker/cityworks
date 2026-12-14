@@ -95,19 +95,23 @@ export class Comments {
    */
   get(sids: Array<number>) {
     return new Promise((resolve, reject) => {
-      if(typeof(sids)!='undefined' && sids !=null) {
-        var data = {
-          ActivitySids: sids,
-          ActivityType: this.activityTypes.get(this.currentActivityType),
-        }
-        this.cw.runRequest('Ams/Comment/ByActivitySids', data).then((response: any) => {
-          if(sids.length==1) {
-            resolve(response.Value[sids[0]])
-          } else {
-            resolve(response.Value)
-          }
-        })
+      if(typeof(sids)=='undefined' || sids==null) {
+        reject(new CWError(2, 'SIDs must be provided to get comments.', {'provided': sids}))
+        return
       }
+      var data = {
+        ActivitySids: sids,
+        ActivityType: this.activityTypes.get(this.currentActivityType),
+      }
+      this.cw.runRequest('Ams/Comment/ByActivitySids', data).then((response: any) => {
+        if(sids.length==1) {
+          resolve(response.Value[sids[0]])
+        } else {
+          resolve(response.Value)
+        }
+      }).catch(e => {
+        reject(e)
+      })
     })
   }
 
