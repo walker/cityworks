@@ -162,17 +162,15 @@ export class Inspection {
    */
   update(insp_data: Object) {
     return new Promise((resolve, reject) => {
-      return new Promise((resolve, reject) => {
-        if(!_.has(insp_data, 'InspectionId')) {
-          reject(new CWError(1, 'InspectionId must be provided.', {'provided': insp_data}))
-        } else {
-          this.cw.runRequest('Ams/Inspection/Update', insp_data).then(r => {
-            resolve(r.Value)
-          }).catch(e => {
-            reject(e)
-          })
-        }
-      })
+      if(!_.has(insp_data, 'InspectionId')) {
+        reject(new CWError(1, 'InspectionId must be provided.', {'provided': insp_data}))
+      } else {
+        this.cw.runRequest('Ams/Inspection/Update', insp_data).then(r => {
+          resolve(r.Value)
+        }).catch(e => {
+          reject(e)
+        })
+      }
     })
   }
 
